@@ -227,14 +227,20 @@ static int intel_fpga_config_start(uint32_t flag)
 
 #if PLATFORM_MODEL == PLAT_SOCFPGA_AGILEX5
 	/*
-	 * To trigger isolation
-	 * FPGA configuration complete signal should be de-asserted
+	 * To trigger isolation on full reconfiguration,
+	 * FPGA configuration complete signal should be de-asserted.
+	 * Skip for partial reconfiguration and bitstream authentication,
+	 * where the static fabric remains active and SDM will not
+	 * re-assert FPGA configuration complete.
 	 */
-	INFO("SOCFPGA: Request SDM to trigger isolation\n");
-	status = mailbox_send_fpga_config_comp();
+	if (!CONFIG_TEST_FLAG(flag, PARTIAL_CONFIG) &&
+	    !CONFIG_TEST_FLAG(flag, AUTHENTICATION)) {
+		INFO("SOCFPGA: Request SDM to trigger isolation\n");
+		status = mailbox_send_fpga_config_comp();
 
-	if (status < 0) {
-		INFO("SOCFPGA: Isolation for FPGA configuration complete is not executed\n");
+		if (status < 0) {
+			INFO("SOCFPGA: Isolation for FPGA configuration complete is not executed\n");
+		}
 	}
 #endif
 
